@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Scholarly Serpent - 9x8 Mastery</title>
+    <style>
+        :root {
+            --bg-dark: #0f172a; --bg-card: #1e293b; --accent: #f59e0b;
+            --text-main: #f8fafc; --ui-blue: #38bdf8; --win-green: #10b981;
+        }
+        body { 
+            display: flex; justify-content: center; align-items: center; 
+            background: var(--bg-dark); color: var(--text-main); 
+            font-family: 'Segoe UI', sans-serif; margin: 0; height: 100vh; overflow: hidden;
+        }
+        #mainWrapper { display: flex; align-items: stretch; gap: 25px; width: 98vw; height: 92vh; }
+        
+        .sidebar {
+            flex: 1.2; background: var(--bg-card); border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 25px; padding: 25px; display: flex; flex-direction: column; min-width: 320px;
+        }
+        h2 { color: var(--ui-blue); text-transform: uppercase; font-size: 18px; margin-bottom: 15px; letter-spacing: 2px; border-left: 4px solid var(--ui-blue); padding-left: 10px;}
+        
+        .data-list { list-style: none; padding: 0; margin: 0; overflow-y: auto; flex-grow: 1;}
+        .data-list li { padding: 10px; margin-bottom: 8px; background: rgba(255,255,255,0.03); border-radius: 8px; font-size: 12px; display: flex; justify-content: space-between; align-items: center;}
+
+        #gameArea { flex: 2; position: relative; display: flex; flex-direction: column; align-items: center; }
+        
+        /* Fixed 9x8 Header */
+        #topBar { 
+            display: flex; justify-content: space-between; width: 450px; 
+            margin-bottom: 15px; background: var(--bg-card); padding: 15px 25px; 
+            border-radius: 20px; font-size: 16px; font-weight: 800; border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        canvas { border: 6px solid #334155; background-color: #020617; border-radius: 25px; }
+
+        /* Progress Bar */
+        #progressContainer { width: 450px; height: 12px; background: #020617; border-radius: 6px; margin-top: 15px; border: 1px solid #334155; overflow: hidden; }
+        #progressBar { width: 0%; height: 100%; background: linear-gradient(90deg, var(--ui-blue), var(--win-green)); transition: width 0.3s; }
+
+        .overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(15, 23, 42, 0.98); display: flex; flex-direction: column;
+            justify-content: center; align-items: center; z-index: 100; border-radius: 25px; backdrop-filter: blur(15px);
+        }
+        .hidden { display: none !important; }
+        button {
+            background: var(--accent); color: #000; border: none; padding: 18px; margin: 8px;
+            font-size: 18px; font-weight: 900; cursor: pointer; border-radius: 12px; width: 300px;
+        }
+    </style>
+</head>
+<body>
+
+<div id="mainWrapper">
+    <div class="sidebar">
+        <div style="height: 45%;">
+            <h2>Leaderboard</h2>
+            <ul id="leaderboardList" class="data-list"></ul>
+        </div>
+        <hr style="opacity: 0.1; margin: 20px 0;">
+        <div style="height: 45%;">
+            <h2>The Archive</h2>
+            <ul class="data-list">
+                <li><span>The Great Gatsby</span><span>1925</span></li>
+                <li><span>1984</span><span>1949</span></li>
+                <li><span>Moby Dick</span><span>1851</span></li>
+                <li><span>Frankenstein</span><span>1818</span></li>
+                <li><span>The Odyssey</span><span>~800 BC</span></li>
+            </ul>
+        </div>
+    </div>
+
+    <div id="gameArea">
+        <div id="topBar">
+            <span>PAGES: <span id="liveScore" style="color:var(--accent)">0</span></span>
+            <span id="modeDisplay" style="color:var(--ui-blue)">LOBBY</span>
+            <span id="timer" style="color:var(--win-green)">00:00.0</span>
+        </div>
+        
+        <canvas id="gameCanvas" width="450" height="400"></canvas>
+        
+        <div id="progressContainer">
+            <div id="progressBar"></div>
+        </div>
+
+        <div id="mainMenu" class="overlay">
+            <h1 style="font-size: 36px; color: var(--accent); margin-bottom: 30px;">SCHOLARLY SERPENT</h1>
+            <button onclick="startGame('classic')">Classic Mode</button>
+            <button onclick="startGame('twin')">Twin Tail Mode</button>
+            <button onclick="startGame('speed')">Speed Reader</button>
+        </div>
+
+        <div id="gameOverMenu" class="overlay hidden">
+            <h2 id="endStatus" style="font-size: 28px;">SESSION ENDED</h2>
+            <p>Pages: <span id="finalScore" style="color:var(--accent)">0</span> | Time: <span id="finalTime" style="color:var(--win-green)">0</span></p>
+            <input type="text" id="playerName" placeholder="NAME" style="padding: 15px; border-radius: 10px; border: 2px solid var(--ui-blue); background: #0f172a; color: white; text-align: center; margin-bottom: 10px;">
+            <button onclick="saveScore()">Record Score</button>
+            <button onclick="location.reload()" style="background:#475569; color:white; width:120px; font-size:12px;">Lobby</button>
+        </div>
+    </div>
+
+    <div class="sidebar">
+        <h2>Snake Lore</h2>
+        <p style="font-size: 13px; color: #94a3b8;">The library consists of <b>72 compartments</b> (9x8). To achieve Total Archive, you must navigate until the serpent touches its tail with no empty space remaining.</p>
+        <div style="text-align: center; margin: 20px 0;">
+            <div style="font-size: 60px;">🐍</div>
+        </div>
+        <ul class="data-list">
+            <li><span>Grid Units</span><span>72 Total</span></li>
+            <li><span>Goal</span><span>Complete Fill</span></li>
+        </ul>
+        <p style="margin-top: auto; color: var(--accent); font-weight: bold; text-align: center;">"Master the 9x8 Archive."</p>
+    </div>
+</div>
+
+<script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const TILE_SIZE = 50, COLS = 9, ROWS = 8;
+    const TOTAL_TILES = COLS * ROWS;
+
+    let gameInterval, startTime, timerInterval;
+    let score = 0, snake = [], dx = TILE_SIZE, dy = 0;
+    let changingDirection = false, currentBook = null, mode = 'classic';
+
+    function updateTimer() {
+        const now = new Date().getTime();
+        const diff = now - startTime;
+        const mins = Math.floor(diff / 60000);
+        const secs = Math.floor((diff % 60000) / 1000);
+        const ms = Math.floor((diff % 1000) / 100);
+        const timeStr = `${mins.toString().padStart(2,'0')}:${secs.toString().padStart(2,'0')}.${ms}`;
+        document.getElementById("timer").innerText = timeStr;
+    }
+
+    function updateLeaderboard() {
+        const list = document.getElementById("leaderboardList");
+        const scores = JSON.parse(localStorage.getItem("serpentLB_9x8") || "[]");
+        list.innerHTML = scores.map((s, i) => `<li><span>${i+1}. ${s.name}</span><span>${s.score} | ${s.time}</span></li>`).join("");
+    }
+
+    function saveScore() {
+        const name = document.getElementById("playerName").value.trim() || "Scholar";
+        let scores = JSON.parse(localStorage.getItem("serpentLB_9x8") || "[]");
+        scores.push({ name, score, time: document.getElementById("timer").innerText });
+        scores.sort((a, b) => b.score - a.score);
+        localStorage.setItem("serpentLB_9x8", JSON.stringify(scores.slice(0, 8)));
+        location.reload();
+    }
+
+    function startGame(m) {
+        mode = m;
+        document.getElementById("modeDisplay").innerText = m.toUpperCase();
+        document.getElementById("mainMenu").classList.add("hidden");
+        score = 0; dx = TILE_SIZE; dy = 0;
+        snake = [{x: 4*TILE_SIZE, y: 4*TILE_SIZE}, {x: 3*TILE_SIZE, y: 4*TILE_SIZE}, {x: 2*TILE_SIZE, y: 4*TILE_SIZE}];
+        spawnBook();
+        startTime = new Date().getTime();
+        timerInterval = setInterval(updateTimer, 100);
+        gameInterval = setInterval(gameTick, mode === 'speed' ? 140 : 170);
+    }
+
+    function gameTick() {
+        if (checkCollision()) return;
+        changingDirection = false;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        drawBook();
+        moveSnake();
+        drawSnake();
+        // Update Progress Bar
+        const progress = (snake.length / TOTAL_TILES) * 100;
+        document.getElementById("progressBar").style.width = progress + "%";
+    }
+
+    function moveSnake() {
+        const head = { x: snake[0].x + dx, y: snake[0].y + dy };
+        
+        if (head.x === currentBook.x && head.y === currentBook.y) {
+            score++;
+            document.getElementById("liveScore").innerText = score;
+            snake.unshift(head);
+            if (mode === 'twin') {
+                snake.reverse();
+                const nHead = snake[0], nNeck = snake[1];
+                dx = nHead.x - nNeck.x; dy = nHead.y - nNeck.y;
+            }
+            if (snake.length < TOTAL_TILES) spawnBook();
+            else currentBook = { x: -100, y: -100 };
+        } else {
+            snake.unshift(head);
+            snake.pop();
+        }
+    }
+
+    function drawSnake() {
+        snake.forEach((p, i) => {
+            const isHead = (i === 0), isTail = (i === snake.length - 1);
+            ctx.fillStyle = isHead ? "#f59e0b" : "#38bdf8";
+            if (mode === 'twin' && isTail) ctx.fillStyle = "#f59e0b";
+            ctx.beginPath(); ctx.roundRect(p.x+3, p.y+3, TILE_SIZE-6, TILE_SIZE-6, 12); ctx.fill();
+            if (isHead || (mode === 'twin' && isTail)) {
+                ctx.fillStyle = "white";
+                ctx.beginPath(); ctx.arc(p.x+18, p.y+18, 5, 0, 7); ctx.fill();
+                ctx.beginPath(); ctx.arc(p.x+32, p.y+18, 5, 0, 7); ctx.fill();
+                ctx.fillStyle = "black";
+                ctx.beginPath(); ctx.arc(p.x+18, p.y+18, 2, 0, 7); ctx.fill();
+                ctx.beginPath(); ctx.arc(p.x+32, p.y+18, 2, 0, 7); ctx.fill();
+            }
+        });
+    }
+
+    function drawBook() {
+        if (currentBook.x < 0) return;
+        ctx.fillStyle = currentBook.color;
+        ctx.beginPath(); ctx.roundRect(currentBook.x+10, currentBook.y+10, 30, 30, 6); ctx.fill();
+        ctx.fillStyle = "white"; ctx.font = "bold 9px sans-serif"; ctx.textAlign="center";
+        ctx.fillText(currentBook.genre, currentBook.x+25, currentBook.y+28);
+    }
+
+    function spawnBook() {
+        const g = [{g: "FANTASY", c: "#a855f7"}, {g: "SCI-FI", c: "#06b6d4"}, {g: "HISTORY", c: "#eab308"}];
+        const s = g[Math.floor(Math.random()*g.length)];
+        let nX, nY;
+        do {
+            nX = Math.floor(Math.random() * COLS) * TILE_SIZE;
+            nY = Math.floor(Math.random() * ROWS) * TILE_SIZE;
+        } while (snake.some(p => p.x === nX && p.y === nY));
+        currentBook = { x: nX, y: nY, genre: s.g, color: s.c };
+    }
+
+    function checkCollision() {
+        const h = snake[0];
+        if (h.x < 0 || h.x >= canvas.width || h.y < 0 || h.y >= canvas.height) { endGame(false); return true; }
+        for (let i = 1; i < snake.length; i++) {
+            if (snake[i].x === h.x && snake[i].y === h.y) {
+                if (i === snake.length - 1 && snake.length === TOTAL_TILES) { endGame(true); return true; }
+                endGame(false); return true;
+            }
+        }
+        return false;
+    }
+
+    function endGame(win) {
+        clearInterval(gameInterval); clearInterval(timerInterval);
+        document.getElementById("gameOverMenu").classList.remove("hidden");
+        const status = document.getElementById("endStatus");
+        if (win) { status.innerText = "🏆 ARCHIVE MASTER 🏆"; status.style.color = "var(--win-green)"; }
+        else { status.innerText = "SESSION ENDED"; status.style.color = "#ef4444"; }
+        document.getElementById("finalScore").innerText = score;
+        document.getElementById("finalTime").innerText = document.getElementById("timer").innerText;
+    }
+
+    document.addEventListener("keydown", e => {
+        if (changingDirection) return; changingDirection = true;
+        if (e.keyCode === 37 && dx === 0) { dx = -TILE_SIZE; dy = 0; }
+        if (e.keyCode === 38 && dy === 0) { dx = 0; dy = -TILE_SIZE; }
+        if (e.keyCode === 39 && dx === 0) { dx = TILE_SIZE; dy = 0; }
+        if (e.keyCode === 40 && dy === 0) { dx = 0; dy = TILE_SIZE; }
+    });
+    updateLeaderboard();
+</script>
+</body>
+</html>
